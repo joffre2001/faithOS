@@ -198,12 +198,153 @@ Roles planned:
 
 ## 📬 API
 
-Current endpoints:
+All endpoints live under `/api` and are scoped to the signed-in user's church unless noted otherwise. Unless marked **Public**, every endpoint requires an authenticated session. State-changing requests must send the CSRF token from `GET /api/auth/csrf`.
 
-| Method | Endpoint | Description |
-|---------|----------|-------------|
-| GET | `/api/churches` | List churches |
-| POST | `/api/churches` | Register a church |
+**Access legend:** Public = no login · Any = any signed-in user · SA = `SUPER_ADMIN` · CA = `CHURCH_ADMIN` · P = `PASTOR` · L = `LEADER`
+
+### Authentication & setup
+
+| Method | Endpoint | Access | Description |
+|--------|----------|--------|-------------|
+| POST | `/api/auth/login` | Public | Sign in and receive the auth cookie |
+| POST | `/api/auth/register-church` | Public | Register a new church and its administrator |
+| POST | `/api/auth/logout` | Public | Clear the auth cookie |
+| GET | `/api/auth/csrf` | Public | Get a CSRF token |
+| GET | `/api/auth/session` | Any | Get the current session |
+| POST | `/api/auth/change-password` | Any | Change the current user's password |
+| POST | `/api/auth/forgot-password` | Public | Request a password-reset email |
+| POST | `/api/auth/reset-password` | Public | Reset a password with a reset token |
+| GET | `/oauth2/authorization/google` | Public | Start Google sign-in |
+| GET | `/api/setup/status` | Public | Check whether first-time setup is available |
+| POST | `/api/setup` | Public | Run first-time platform setup |
+
+### Churches
+
+| Method | Endpoint | Access | Description |
+|--------|----------|--------|-------------|
+| GET | `/api/churches` | SA | List all churches |
+| POST | `/api/churches` | SA | Create a church |
+| GET | `/api/churches/{id}` | SA | Get a church |
+| PUT | `/api/churches/{id}` | SA | Update a church |
+| DELETE | `/api/churches/{id}` | SA | Delete a church |
+| GET | `/api/churches/current` | Any | Get the current user's church |
+| PUT | `/api/churches/current` | CA | Update the current church (including PIX settings) |
+| GET | `/api/churches/current/logo` | Any | Get the current church's logo |
+| POST | `/api/churches/current/logo` | SA, CA | Upload the current church's logo (multipart) |
+| GET | `/api/churches/{id}/logo` | Any | Get a church's logo |
+| POST | `/api/churches/{id}/logo` | SA | Upload a church's logo (multipart) |
+
+### Users & members
+
+| Method | Endpoint | Access | Description |
+|--------|----------|--------|-------------|
+| GET | `/api/users` | SA, CA, P, L | List users (paginated, searchable) |
+| POST | `/api/users` | SA, CA | Create a user |
+| GET | `/api/users/me` | Any | Get the current user |
+| PUT | `/api/users/{id}` | SA, CA | Update a user |
+| PATCH | `/api/users/{id}/status` | SA, CA | Activate or suspend a user |
+| POST | `/api/users/{id}/invite` | SA, CA | Send an invitation email |
+| GET | `/api/users/{id}/profile-picture` | Any | Get a profile picture |
+| POST | `/api/users/{id}/profile-picture` | Self, CA (same church), SA | Upload a profile picture (multipart) |
+
+### Ministries
+
+| Method | Endpoint | Access | Description |
+|--------|----------|--------|-------------|
+| GET | `/api/ministries` | Any | List ministries |
+| POST | `/api/ministries` | SA, CA, P | Create a ministry |
+| PUT | `/api/ministries/{id}` | SA, CA, P | Update a ministry |
+| DELETE | `/api/ministries/{id}` | SA, CA, P | Delete a ministry |
+| PUT | `/api/ministries/{id}/members` | SA, CA, P, L | Set a ministry's members |
+| GET | `/api/ministries/{ministryId}/messages` | Any | List ministry chat messages |
+| POST | `/api/ministries/{ministryId}/messages` | Any | Send a ministry message, optionally with a file (multipart) |
+| GET | `/api/ministries/{ministryId}/messages/{messageId}/attachment` | Any | Download a message attachment |
+
+### Events
+
+| Method | Endpoint | Access | Description |
+|--------|----------|--------|-------------|
+| GET | `/api/events` | Any | List events |
+| POST | `/api/events` | SA, CA, P, L | Create an event |
+| PUT | `/api/events/{id}` | SA, CA, P, L | Update an event |
+| DELETE | `/api/events/{id}` | SA, CA, P, L | Delete an event |
+
+### Attendance
+
+| Method | Endpoint | Access | Description |
+|--------|----------|--------|-------------|
+| GET | `/api/attendance` | Any | List attendance records |
+| GET | `/api/attendance/report?from=&to=` | Any | Attendance report for a date range |
+| POST | `/api/attendance` | SA, CA, P, L | Record attendance |
+| PUT | `/api/attendance/{id}` | SA, CA, P, L | Update an attendance record |
+| DELETE | `/api/attendance/{id}` | SA, CA, P, L | Delete an attendance record |
+| POST | `/api/attendance/check-in` | Any | Check the current member in |
+| GET | `/api/attendance-devices` | SA, CA | List check-in devices |
+| POST | `/api/attendance-devices` | SA, CA | Register a check-in device |
+| POST | `/api/attendance-devices/{id}/rotate` | SA, CA | Rotate a device's secret |
+| DELETE | `/api/attendance-devices/{id}` | SA, CA | Revoke a device |
+| POST | `/api/device/attendance/check-in` | Public (device headers) | Check a member in from a device; requires `X-Device-Id` and `X-Device-Secret` |
+
+### Absences
+
+| Method | Endpoint | Access | Description |
+|--------|----------|--------|-------------|
+| POST | `/api/absences` | Any | Submit an absence motivation |
+| GET | `/api/absences/mine` | Any | List the current user's absences |
+| GET | `/api/absences` | SA, CA, P, L | List the church's absences |
+| PATCH | `/api/absences/{id}/acknowledge` | SA, CA, P, L | Acknowledge an absence |
+
+### Finance
+
+| Method | Endpoint | Access | Description |
+|--------|----------|--------|-------------|
+| GET | `/api/contributions` | SA, CA | List contributions |
+| POST | `/api/contributions` | SA, CA | Record a contribution |
+| PUT | `/api/contributions/{id}` | SA, CA | Update a contribution |
+| DELETE | `/api/contributions/{id}` | SA, CA | Delete a contribution |
+| GET | `/api/expenses` | SA, CA | List expenses |
+| POST | `/api/expenses` | SA, CA | Record an expense |
+| PUT | `/api/expenses/{id}` | SA, CA | Update an expense |
+| DELETE | `/api/expenses/{id}` | SA, CA | Delete an expense |
+| GET | `/api/finance/report?from=&to=` | SA, CA | Financial report for a date range |
+| GET | `/api/donations/pix` | Any | Get the church's PIX donation details |
+| POST | `/api/donations/pix` | Any | Record a member's PIX donation |
+
+### Communication & files
+
+| Method | Endpoint | Access | Description |
+|--------|----------|--------|-------------|
+| GET | `/api/notifications` | Any | List notifications |
+| POST | `/api/notifications` | SA, CA, P | Create a notification |
+| PUT | `/api/notifications/{id}` | SA, CA, P | Update a notification |
+| PATCH | `/api/notifications/{id}/read` | Any | Mark a notification as read |
+| DELETE | `/api/notifications/{id}` | SA, CA, P | Delete a notification |
+| GET | `/api/member-messages/contacts` | Any | List message contacts |
+| GET | `/api/member-messages/with/{id}` | Any | Get the conversation with a user |
+| POST | `/api/member-messages/to/{id}` | Any | Send a message, optionally with a file (multipart) |
+| GET | `/api/member-messages/{id}/attachment` | Any | Download a message attachment |
+| GET | `/api/files` | Any | List church files |
+| POST | `/api/files` | SA, CA, P, L | Upload a file (multipart) |
+| GET | `/api/files/{id}/content` | Any | Download a file |
+| DELETE | `/api/files/{id}` | SA, CA, P, L | Delete a file |
+| POST | `/api/support` | Any | Send a support request |
+
+### Super admin console
+
+| Method | Endpoint | Access | Description |
+|--------|----------|--------|-------------|
+| GET | `/api/super-admin/overview` | SA | Platform-wide statistics |
+| GET | `/api/super-admin/churches` | SA | List churches with summary data |
+| GET | `/api/super-admin/churches/{id}/users` | SA | List a church's users |
+| PATCH | `/api/super-admin/churches/{id}/status` | SA | Activate or suspend a church |
+| PATCH | `/api/super-admin/churches/{id}/administrator` | SA | Assign a church administrator |
+| GET | `/api/super-admin/audit-log` | SA | View the admin audit log |
+
+### Operations
+
+| Method | Endpoint | Access | Description |
+|--------|----------|--------|-------------|
+| GET | `/actuator/health` | Public | Health check |
 
 Future API documentation will be available through Swagger/OpenAPI.
 
