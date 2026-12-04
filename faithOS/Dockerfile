@@ -15,6 +15,7 @@ COPY --from=build /workspace/target/*.jar app.jar
 COPY start.sh /app/start.sh
 RUN chmod +x /app/start.sh \
     && mkdir -p /app/uploads && chown -R faithos:faithos /app
-USER faithos
+# Starts as root only so start.sh can make the persistent disk writable;
+# it then drops to the faithos user before launching the application.
 EXPOSE 8080
 ENTRYPOINT ["/app/start.sh"]

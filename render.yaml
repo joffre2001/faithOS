@@ -5,7 +5,13 @@ services:
     name: faithos-api
     runtime: docker
     region: oregon
-    plan: free
+    plan: starter
+    # Persistent storage for uploaded church files. A service with a disk runs
+    # a single instance and has no zero-downtime deploys.
+    disk:
+      name: faithos-uploads
+      mountPath: /var/data
+      sizeGB: 1
     dockerfilePath: ./faithOS/Dockerfile
     dockerContext: ./faithOS
     healthCheckPath: /actuator/health
@@ -48,7 +54,7 @@ services:
       - key: HIBERNATE_DDL_AUTO
         value: validate
       - key: FILE_UPLOAD_DIR
-        value: /tmp/faithos-uploads
+        value: /var/data/uploads
       - key: MAX_FILE_SIZE
         value: 10MB
       - key: ABSENCE_RETENTION_DAYS
@@ -84,7 +90,7 @@ services:
 databases:
   - name: faithos-postgres
     region: oregon
-    plan: free
+    plan: basic-256mb
     postgresMajorVersion: "16"
     databaseName: faithos
     user: faithos
