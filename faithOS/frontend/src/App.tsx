@@ -20,6 +20,7 @@ import {
   Search,
   Settings,
   Eye,
+  EyeOff,
   Pencil,
   ShieldCheck,
   Sparkles,
@@ -2229,6 +2230,30 @@ function HelpScreen({
   );
 }
 
+
+function maskCpf(cpf: string) {
+  const digits = cpf.replace(/\D/g, "");
+  return digits.length >= 2 ? `•••.•••.•••-${digits.slice(-2)}` : "•••";
+}
+
+function ProfileField({
+  label,
+  value,
+  wide = false,
+}: {
+  label: string;
+  value?: React.ReactNode;
+  wide?: boolean;
+}) {
+  const empty = value === undefined || value === null || value === "";
+  return (
+    <div className={wide ? "wide" : undefined}>
+      <dt>{label}</dt>
+      <dd className={empty ? "empty" : undefined}>{empty ? "Not provided" : value}</dd>
+    </div>
+  );
+}
+
 function App() {
   const [session, setSession] = useState<Session | null>(null);
   const [sessionLoading, setSessionLoading] = useState(true);
@@ -2244,6 +2269,7 @@ function App() {
   const [profileOpen, setProfileOpen] = useState(false);
   const [profileUser, setProfileUser] = useState<User | null>(null);
   const [profileLoading, setProfileLoading] = useState(false);
+  const [showCpf, setShowCpf] = useState(false);
   const [churchLogoVersion, setChurchLogoVersion] = useState<number | null>(null);
   const [language, setLanguageState] = useState<Language>(
     () => (localStorage.getItem("faithos_language") as Language) || "pt-BR"
@@ -2309,10 +2335,7 @@ function App() {
     localStorage.removeItem("faithos_session");
     setSession(next);
   }
-  async function openProfile() {
-    const nextOpen = !profileOpen;
-    setProfileOpen(nextOpen);
-    if (!nextOpen || profileUser || profileLoading) return;
+  async function loadProfile() {
     setProfileLoading(true);
     try {
       setProfileUser(await api.currentUser());
@@ -2321,6 +2344,18 @@ function App() {
     } finally {
       setProfileLoading(false);
     }
+  }
+  useEffect(() => {
+    setProfileUser(null);
+    setShowCpf(false);
+    if (session && !session.mustChangePassword) void loadProfile();
+  }, [session?.id, session?.mustChangePassword]);
+  async function openProfile() {
+    const nextOpen = !profileOpen;
+    setProfileOpen(nextOpen);
+    setShowCpf(false);
+    // Refresh on every open so edits made elsewhere (e.g. by an admin) show up.
+    if (nextOpen && !profileLoading) await loadProfile();
   }
   async function signOut() {
     setProfileOpen(false);
@@ -2427,15 +2462,50 @@ function App() {
                       </span>
                       <div><b>{session.fullName}</b><small>{session.email}</small></div>
                     </div>
-                    {profileLoading ? (
+                    {profileLoading && !profileUser ? (
                       <p className="profile-menu-loading">Loading profile…</p>
                     ) : (
-                      <dl className="profile-menu-details">
-                        <div><dt>Role</dt><dd>{session.role.replaceAll("_", " ")}</dd></div>
-                        <div><dt>Church</dt><dd>{session.churchName || "Not assigned"}</dd></div>
-                        {profileUser?.memberCode && <div><dt>Member ID</dt><dd>{profileUser.memberCode}</dd></div>}
-                        {profileUser?.phone && <div><dt>Phone</dt><dd>{profileUser.phone}</dd></div>}
-                      </dl>
+                      <div className="profile-menu-body">
+                        <h4>Account</h4>
+                        <dl className="profile-menu-details">
+                          <ProfileField label="Full name" value={profileUser ? `${profileUser.firstName} ${profileUser.lastName}` : session.fullName} wide />
+                          <ProfileField label="Email" value={profileUser?.email ?? session.email} wide />
+                          <ProfileField label="Role" value={<span className="profile-menu-capitalize">{(profileUser?.role ?? session.role).replaceAll("_", " ").toLowerCase()}</span>} />
+                          <ProfileField
+                            label="Status"
+                            value={profileUser ? (
+                              <span className={`profile-menu-status ${profileUser.active ? "active" : "inactive"}`}>
+                                {profileUser.active ? "Active" : "Suspended"}
+                              </span>
+                            ) : undefined}
+                          />
+                          <ProfileField label="Church" value={profileUser?.churchName || session.churchName || "Not assigned"} wide />
+                          <ProfileField label="Member ID" value={profileUser?.memberCode} />
+                          <ProfileField label="Phone" value={profileUser?.phone} />
+                          <ProfileField
+                            label="CPF"
+                            wide
+                            value={profileUser?.cpf ? (
+                              <span className="profile-menu-secret">
+                                <span>{showCpf ? profileUser.cpf : maskCpf(profileUser.cpf)}</span>
+                                <button
+                                  type="button"
+                                  onClick={() => setShowCpf((value) => !value)}
+                                  aria-label={showCpf ? "Hide CPF" : "Show CPF"}
+                                  title={showCpf ? "Hide CPF" : "Show CPF"}
+                                >
+                                  {showCpf ? <EyeOff size={14} /> : <Eye size={14} />}
+                                </button>
+                              </span>
+                            ) : undefined}
+                          />
+                        </dl>
+                        <h4>Emergency contact</h4>
+                        <dl className="profile-menu-details">
+                          <ProfileField label="Name" value={profileUser?.emergencyContactName} />
+                          <ProfileField label="Phone" value={profileUser?.emergencyContactPhone} />
+                        </dl>
+                      </div>
                     )}
                     <button className="profile-menu-logout" onClick={() => void signOut()}>
                       <LogOut size={17}/>Sign out
