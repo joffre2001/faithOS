@@ -5,7 +5,7 @@ services:
     name: faithos-api
     runtime: docker
     region: oregon
-    plan: free
+    plan: starter
     dockerfilePath: ./faithOS/Dockerfile
     dockerContext: ./faithOS
     healthCheckPath: /actuator/health
