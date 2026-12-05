@@ -36,7 +36,7 @@ import {
   type Session,
   type User,
 } from "./api";
-import { languages, type Language, usePageTranslation } from "./i18n";
+import { currentLocale, languages, type Language, usePageTranslation, alertText } from "./i18n";
 import {
   AttendanceScreen,
   CalendarScreen,
@@ -849,7 +849,7 @@ function Dashboard({
       <header className="page-heading">
         <div>
           <span className="eyebrow">
-            {now.toLocaleDateString(language, {
+            {now.toLocaleDateString(currentLocale(), {
               weekday: "long",
               month: "long",
               day: "numeric",
@@ -947,14 +947,14 @@ function Dashboard({
                   <b>{date.getDate()}</b>
                   <span>
                     {date
-                      .toLocaleString(undefined, { month: "short" })
+                      .toLocaleString(currentLocale(), { month: "short" })
                       .toUpperCase()}
                   </span>
                 </div>
                 <div>
                   <b>{item.title}</b>
                   <span>
-                    {date.toLocaleTimeString(undefined, {
+                    {date.toLocaleTimeString(currentLocale(), {
                       hour: "2-digit",
                       minute: "2-digit",
                     })}
@@ -2091,9 +2091,9 @@ function HelpScreen({
       await api.submitSupport(support);
       setSupportOpen(false);
       setSupport({ page: "", expected: "", error: "" });
-      window.alert("Your support request was sent successfully.");
+      alertText("Your support request was sent successfully.");
     } catch (error) {
-      window.alert(
+      alertText(
         error instanceof Error
           ? error.message
           : "Unable to send the support request."

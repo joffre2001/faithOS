@@ -1,3 +1,4 @@
+import { currentLocale } from "./i18n";
 import { useEffect, useState } from "react";
 import { CalendarX2, Inbox, MessageSquare, Paperclip, Send } from "lucide-react";
 import { api, type Absence, type MemberMessage, type MessageContact } from "./api";
@@ -51,7 +52,7 @@ export function CareScreen({ role, userId, language }: { role:string; userId:num
     catch (error) { setError(error instanceof Error ? error.message : "Unable to acknowledge reason."); }
   }
   const initials=(name:string)=>name.split(" ").slice(0,2).map(part=>part[0]).join("").toUpperCase();
-  const formatDate=(value:string)=>new Date(`${value}T12:00:00`).toLocaleDateString(language,{day:"2-digit",month:"short",year:"numeric"});
+  const formatDate=(value:string)=>new Date(`${value}T12:00:00`).toLocaleDateString(currentLocale(),{day:"2-digit",month:"short",year:"numeric"});
 
   return <>
     <header className="page-heading"><div><span className="eyebrow">Member care</span><h1>Stay connected</h1><p>Talk privately with church members and communicate an absence.</p></div></header>
