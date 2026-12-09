@@ -309,6 +309,8 @@ All endpoints live under `/api` and are scoped to the signed-in user's church un
 | GET | `/api/finance/report?from=&to=` | SA, CA | Financial report for a date range |
 | GET | `/api/donations/pix` | Any | Get the church's PIX donation details |
 | POST | `/api/donations/pix` | Any | Record a member's PIX donation |
+| GET | `/api/donations/zelle` | Any | Get the church's Zelle email or phone and recipient name (USD churches) |
+| POST | `/api/donations/zelle` | Any | Record a member's Zelle donation |
 
 ### Communication & files
 
