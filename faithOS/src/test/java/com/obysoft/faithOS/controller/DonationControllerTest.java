@@ -43,6 +43,42 @@ class DonationControllerTest {
         assertThrows(IllegalArgumentException.class, controller::configuration);
     }
 
+    @Test
+    void returnsZelleDetailsForAChurchThatUsesDollars() {
+        Church church = church("Grace Church", null, null, null);
+        church.setCurrency("USD");
+        church.setZelleContact("encrypted-zelle");
+        when(sensitiveData.decrypt("encrypted-zelle")).thenReturn("give@grace.example");
+        when(currentChurch.church()).thenReturn(church);
+
+        assertEquals("give@grace.example", controller.zelleConfiguration().get("contact"));
+        // Without a recipient name, members see the church's own name.
+        assertEquals("Grace Church", controller.zelleConfiguration().get("recipient"));
+    }
+
+    @Test
+    void rejectsZelleWhenNotConfiguredOrChurchDoesNotUseDollars() {
+        Church unconfigured = church("Grace Church", null, null, null);
+        unconfigured.setCurrency("USD");
+        when(currentChurch.church()).thenReturn(unconfigured);
+        assertThrows(IllegalArgumentException.class, controller::zelleConfiguration);
+
+        Church reais = church("Igreja", null, null, null);
+        reais.setZelleContact("encrypted-zelle");
+        when(sensitiveData.decrypt("encrypted-zelle")).thenReturn("give@grace.example");
+        when(currentChurch.church()).thenReturn(reais);
+        assertThrows(IllegalArgumentException.class, controller::zelleConfiguration);
+    }
+
+    @Test
+    void rejectsPixWhenChurchDoesNotUseReais() {
+        Church church = church("Grace Church", "encrypted-one", "GRACE", "CHAPECO");
+        church.setCurrency("USD");
+        when(currentChurch.church()).thenReturn(church);
+
+        assertThrows(IllegalArgumentException.class, controller::configuration);
+    }
+
     private Church church(String name, String key, String recipient, String city) {
         Church church = new Church();
         church.setName(name);

@@ -2,6 +2,7 @@ package com.obysoft.faithOS.entity;
 
 import java.util.List;
 
+import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
@@ -34,6 +35,15 @@ public class Church {
     private String pixRecipient;
 
     private String pixCity;
+
+    @Column(nullable = false, length = 3)
+    private String currency = "BRL";
+
+    @Column(name = "zelle_contact")
+    private String zelleContact;
+
+    @Column(name = "zelle_recipient", length = 100)
+    private String zelleRecipient;
 
     @jakarta.persistence.Column(name = "logo_data", columnDefinition = "bytea")
     private byte[] logoData;
@@ -114,6 +124,18 @@ public class Church {
     public String getPixCity() { return pixCity; }
 
     public void setPixCity(String pixCity) { this.pixCity = pixCity; }
+
+    public String getCurrency() { return currency; }
+
+    public void setCurrency(String currency) { this.currency = currency; }
+
+    public String getZelleContact() { return zelleContact; }
+
+    public void setZelleContact(String zelleContact) { this.zelleContact = zelleContact; }
+
+    public String getZelleRecipient() { return zelleRecipient; }
+
+    public void setZelleRecipient(String zelleRecipient) { this.zelleRecipient = zelleRecipient; }
 
     public byte[] getLogoData() { return logoData; }
     public void setLogoData(byte[] value) { this.logoData = value; }

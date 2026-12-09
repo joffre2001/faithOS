@@ -1,4 +1,5 @@
 import { currentLocale, confirmText, alertText } from "./i18n";
+import { formatMoney } from "./money";
 import { useEffect, useState } from "react";
 import {
   Bell,
@@ -1825,10 +1826,7 @@ export function ReportsScreen() {
     void load();
   }, [from, to]);
   const money = (value: number) =>
-    Number(value).toLocaleString("pt-BR", {
-      style: "currency",
-      currency: "BRL",
-    });
+    formatMoney(value);
   const categories = finance ? Object.entries(finance.expensesByCategory) : [];
   const maxCategory = Math.max(
     1,
@@ -2160,10 +2158,7 @@ export function GivingScreen() {
     }
   }
   const money = (value: number) =>
-    Number(value).toLocaleString("pt-BR", {
-      style: "currency",
-      currency: "BRL",
-    });
+    formatMoney(value);
   return (
     <>
       <header className="page-heading">
@@ -2251,7 +2246,7 @@ export function GivingScreen() {
                 ).toLocaleDateString(currentLocale())}
               </span>
               <span>{item.type}</span>
-              <span>{item.method || "—"}</span>
+              <span>{item.method === "ZELLE" ? "Zelle" : item.method || "—"}</span>
               <strong>{money(item.amount)}</strong>
               <div className="timeline-actions">
                 <button
@@ -2398,6 +2393,7 @@ export function GivingScreen() {
                   onChange={(e) => setForm({ ...form, method: e.target.value })}
                 >
                   <option>PIX</option>
+                  <option value="ZELLE">Zelle</option>
                   <option>Cash</option>
                   <option>Card</option>
                   <option>Transfer</option>

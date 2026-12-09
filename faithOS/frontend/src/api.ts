@@ -226,10 +226,14 @@ export type Church = {
   pixKey?: string;
   pixRecipient?: string;
   pixCity?: string;
+  currency?: string;
+  zelleContact?: string;
+  zelleRecipient?: string;
   logoUrl?: string;
 };
 export type ChurchPayload = Omit<Church, "id" | "logoUrl">;
 export type PixConfiguration = { key: string; recipient: string; city: string };
+export type ZelleConfiguration = { contact: string; recipient: string };
 export type SuperAdminOverview = {
   totalChurches: number;
   activeChurches: number;
@@ -509,6 +513,12 @@ export const api = {
       body: JSON.stringify(value),
     }),
   pixConfiguration: () => request<PixConfiguration>("/donations/pix"),
+  zelleConfiguration: () => request<ZelleConfiguration>("/donations/zelle"),
+  recordZelleDonation: (amount: number, notes: string) =>
+    request<Contribution>("/donations/zelle", {
+      method: "POST",
+      body: JSON.stringify({ amount, notes }),
+    }),
   recordPixDonation: (amount: number, notes: string) =>
     request<Contribution>("/donations/pix", {
       method: "POST",

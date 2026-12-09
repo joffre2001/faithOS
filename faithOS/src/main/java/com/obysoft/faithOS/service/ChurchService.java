@@ -38,16 +38,17 @@ public class ChurchService {
         church.setEmail(request.getEmail());
         church.setPhone(request.getPhone());
         church.setAddress(request.getAddress());
-        church.setCnpj(request.getCnpj());
+        church.setCnpj(trimToNull(request.getCnpj()));
         church.setPrincipalPastor(request.getPrincipalPastor());
-        applyPixSettings(church, request);
+        applyPaymentSettings(church, request);
 
         if (churchRepository.findByEmail(request.getEmail()).isPresent()) {
             throw new DuplicateResourceException("Email already registered.");
 
         }
 
-        if (churchRepository.findByCnpj(request.getCnpj()).isPresent()) {
+        if (church.getCnpj() != null
+                && churchRepository.findByCnpj(church.getCnpj()).isPresent()) {
             throw new DuplicateResourceException("CNPJ already registered.");
         }
 
@@ -79,6 +80,9 @@ public class ChurchService {
         response.setPixKey(sensitiveData.decrypt(church.getPixKey()));
         response.setPixRecipient(church.getPixRecipient());
         response.setPixCity(church.getPixCity());
+        response.setCurrency(church.getCurrency());
+        response.setZelleContact(sensitiveData.decrypt(church.getZelleContact()));
+        response.setZelleRecipient(church.getZelleRecipient());
         if (church.getLogoData() != null) response.setLogoUrl("/api/churches/current/logo");
 
         return response;
@@ -105,8 +109,8 @@ public class ChurchService {
             );
         }
 
-        if (churchRepository.existsByCnpjAndIdNot(
-                request.getCnpj(), id)) {
+        String cnpj = trimToNull(request.getCnpj());
+        if (cnpj != null && churchRepository.existsByCnpjAndIdNot(cnpj, id)) {
 
             throw new DuplicateResourceException(
                     "CNPJ already registered."
@@ -117,9 +121,9 @@ public class ChurchService {
         church.setEmail(request.getEmail());
         church.setPhone(request.getPhone());
         church.setAddress(request.getAddress());
-        church.setCnpj(request.getCnpj());
+        church.setCnpj(trimToNull(request.getCnpj()));
         church.setPrincipalPastor(request.getPrincipalPastor());
-        applyPixSettings(church, request);
+        applyPaymentSettings(church, request);
 
         Church updated = churchRepository.save(church);
 
@@ -134,10 +138,42 @@ public class ChurchService {
         churchRepository.delete(church);
     }
 
-    private void applyPixSettings(Church church, ChurchRequest request) {
-        church.setPixKey(sensitiveData.encrypt(trimToNull(request.getPixKey())));
+    private void applyPaymentSettings(Church church, ChurchRequest request) {
+        if (request.getCurrency() != null) {
+            church.setCurrency(request.getCurrency());
+        }
+        String pixKey = trimToNull(request.getPixKey());
+        String zelleContact = normalizeZelleContact(trimToNull(request.getZelleContact()));
+        // PIX pays in reais and Zelle in U.S. dollars, so each needs the matching currency,
+        // or donations would be recorded in the wrong currency.
+        if (pixKey != null && !"BRL".equals(church.getCurrency())) {
+            throw new IllegalArgumentException("PIX donations are in Brazilian reais. Set the church currency to BRL to use PIX.");
+        }
+        if (zelleContact != null && !"USD".equals(church.getCurrency())) {
+            throw new IllegalArgumentException("Zelle donations are in U.S. dollars. Set the church currency to USD to use Zelle.");
+        }
+        church.setPixKey(sensitiveData.encrypt(pixKey));
         church.setPixRecipient(trimToNull(request.getPixRecipient()));
         church.setPixCity(trimToNull(request.getPixCity()));
+        church.setZelleContact(sensitiveData.encrypt(zelleContact));
+        church.setZelleRecipient(trimToNull(request.getZelleRecipient()));
+    }
+
+    /** Zelle accepts an email address or a U.S. mobile number; phones are stored as +1XXXXXXXXXX. */
+    static String normalizeZelleContact(String value) {
+        if (value == null) return null;
+        if (value.contains("@")) {
+            if (!value.matches("[^\\s@]+@[^\\s@]+\\.[^\\s@]+")) {
+                throw new IllegalArgumentException("Enter the email address or U.S. mobile number your church enrolled with Zelle.");
+            }
+            return value.toLowerCase();
+        }
+        String digits = value.replaceAll("\\D", "");
+        if (digits.length() == 11 && digits.startsWith("1")) digits = digits.substring(1);
+        if (digits.length() != 10) {
+            throw new IllegalArgumentException("Enter the email address or U.S. mobile number your church enrolled with Zelle.");
+        }
+        return "+1" + digits;
     }
 
     private String trimToNull(String value) {

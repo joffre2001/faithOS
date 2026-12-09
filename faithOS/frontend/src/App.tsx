@@ -48,7 +48,8 @@ import {
 } from "./ModuleScreens";
 import { CareScreen } from "./CareScreen";
 import { SuperAdminApp } from "./SuperAdminApp";
-import { PixDonation } from "./PixDonation";
+import { DonationOptions } from "./DonationOptions";
+import { formatMoney, setChurchCurrency, SUPPORTED_CURRENCIES } from "./money";
 import { LegalLinks } from "./LegalLinks";
 
 type Screen =
@@ -899,10 +900,7 @@ function Dashboard({
             <strong>
               {loading
                 ? "—"
-                : monthlyGiving.toLocaleString("pt-BR", {
-                    style: "currency",
-                    currency: "BRL",
-                  })}
+                : formatMoney(monthlyGiving)}
             </strong>
             <small>{contributions.length} total contributions</small>
           </article>
@@ -913,7 +911,7 @@ function Dashboard({
           <small>{ministries.length} ministry teams</small>
         </article>
       </section>
-      {!isAdmin && <PixDonation />}
+      {!isAdmin && <DonationOptions />}
       <section className="dashboard-grid">
         <article className="card">
           <div className="card-title">
@@ -990,10 +988,7 @@ function Dashboard({
               </span>
               <div>
                 <b>
-                  {monthlyGiving.toLocaleString("pt-BR", {
-                    style: "currency",
-                    currency: "BRL",
-                  })}{" "}
+                  {formatMoney(monthlyGiving)}{" "}
                   this month
                 </b>
                 <span>Recorded generosity</span>
@@ -1756,8 +1751,12 @@ function SettingsScreen({
           pixKey: church.pixKey || "",
           pixRecipient: church.pixRecipient || "",
           pixCity: church.pixCity || "",
+          currency: church.currency || "BRL",
+          zelleContact: church.zelleContact || "",
+          zelleRecipient: church.zelleRecipient || "",
         })
       );
+      window.dispatchEvent(new Event("faithos:church-logo-updated"));
       setSuccess("Church profile updated successfully.");
     } catch (err) {
       setChurchError(
@@ -1915,8 +1914,8 @@ function SettingsScreen({
                   CNPJ
                   <input
                     disabled={!canEditChurch}
-                    required
-                    value={church.cnpj}
+                    required={(church.currency || "BRL") === "BRL"}
+                    value={church.cnpj || ""}
                     onChange={(e) =>
                       setChurch({ ...church, cnpj: e.target.value })
                     }
@@ -1933,6 +1932,55 @@ function SettingsScreen({
                     }
                   />
                 </label>
+                <label>
+                  Currency
+                  <select
+                    disabled={!canEditChurch}
+                    value={church.currency || "BRL"}
+                    onChange={(e) =>
+                      setChurch({ ...church, currency: e.target.value })
+                    }
+                  >
+                    {SUPPORTED_CURRENCIES.map((code) => (
+                      <option key={code} value={code}>
+                        {code}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                {((church.currency || "BRL") === "USD" || !!church.zelleContact) && (
+                  <>
+                    <label className="span-2">
+                      Zelle email or U.S. mobile number
+                      <input
+                        disabled={!canEditChurch}
+                        maxLength={254}
+                        placeholder="giving@yourchurch.org"
+                        value={church.zelleContact || ""}
+                        onChange={(e) =>
+                          setChurch({ ...church, zelleContact: e.target.value })
+                        }
+                      />
+                    </label>
+                    <label>
+                      Zelle recipient name
+                      <input
+                        disabled={!canEditChurch}
+                        maxLength={100}
+                        placeholder={church.name}
+                        value={church.zelleRecipient || ""}
+                        onChange={(e) =>
+                          setChurch({ ...church, zelleRecipient: e.target.value })
+                        }
+                      />
+                    </label>
+                    <p className="span-2 settings-hint">
+                      Use the email or U.S. mobile number your church enrolled with Zelle at its bank. Members send money in their own banking app; FaithOS shows these details and records the gift.
+                    </p>
+                  </>
+                )}
+                {((church.currency || "BRL") === "BRL" || !!church.pixKey) && (
+                <>
                 <label className="span-2">
                   Church PIX key
                   <input
@@ -1969,6 +2017,8 @@ function SettingsScreen({
                     }
                   />
                 </label>
+                </>
+                )}
               </div>
               {churchError && <div className="form-error">{churchError}</div>}
               {canEditChurch && (
@@ -2271,6 +2321,7 @@ function App() {
   const [profileLoading, setProfileLoading] = useState(false);
   const [showCpf, setShowCpf] = useState(false);
   const [churchLogoVersion, setChurchLogoVersion] = useState<number | null>(null);
+  const [, setChurchCurrencyCode] = useState("BRL");
   const [language, setLanguageState] = useState<Language>(
     () => (localStorage.getItem("faithos_language") as Language) || "pt-BR"
   );
@@ -2298,7 +2349,11 @@ function App() {
     }
     const refreshLogo = () => {
       api.currentChurch()
-        .then((church) => setChurchLogoVersion(church.logoUrl ? Date.now() : null))
+        .then((church) => {
+          setChurchCurrency(church.currency);
+          setChurchCurrencyCode(church.currency || "BRL");
+          setChurchLogoVersion(church.logoUrl ? Date.now() : null);
+        })
         .catch(() => setChurchLogoVersion(null));
     };
     refreshLogo();
