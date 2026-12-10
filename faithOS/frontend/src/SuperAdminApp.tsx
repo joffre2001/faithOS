@@ -1,3 +1,4 @@
+import { currentLocale } from "./i18n";
 import { useEffect, useMemo, useState } from "react";
 import {
   Activity,
@@ -262,7 +263,7 @@ export function SuperAdminApp({ session, onLogout }: { session: Session; onLogou
 
 function AuditRows({ audits }: { audits: SuperAdminAudit[] }) {
   if (!audits.length) return <div className="sa-empty">No protected administrative actions have been recorded yet.</div>;
-  return <div className="sa-audit-list">{audits.map((audit) => <article key={audit.id}><span><CheckCircle2/></span><div><b>{audit.action.replaceAll("_", " ").toLowerCase()}</b><p>{audit.reason}</p><small>{audit.actorEmail} · {new Date(audit.createdAt).toLocaleString()}</small></div><i>{audit.targetType} #{audit.targetId}</i></article>)}</div>;
+  return <div className="sa-audit-list">{audits.map((audit) => <article key={audit.id}><span><CheckCircle2/></span><div><b>{audit.action.replaceAll("_", " ").toLowerCase()}</b><p>{audit.reason}</p><small>{audit.actorEmail} · {new Date(audit.createdAt).toLocaleString(currentLocale())}</small></div><i>{audit.targetType} #{audit.targetId}</i></article>)}</div>;
 }
 
 function ChurchFields({ value, change }: { value: ChurchPayload; change: (next: ChurchPayload) => void }) {

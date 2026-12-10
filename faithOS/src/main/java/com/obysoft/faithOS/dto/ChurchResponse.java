@@ -14,6 +14,9 @@ public class ChurchResponse {
     private String pixKey;
     private String pixRecipient;
     private String pixCity;
+    private String currency;
+    private String zelleContact;
+    private String zelleRecipient;
     private String logoUrl;
 
     public ChurchResponse() {
@@ -81,6 +84,12 @@ public class ChurchResponse {
     public void setPixRecipient(String pixRecipient) { this.pixRecipient = pixRecipient; }
     public String getPixCity() { return pixCity; }
     public void setPixCity(String pixCity) { this.pixCity = pixCity; }
+    public String getCurrency() { return currency; }
+    public void setCurrency(String currency) { this.currency = currency; }
+    public String getZelleContact() { return zelleContact; }
+    public void setZelleContact(String zelleContact) { this.zelleContact = zelleContact; }
+    public String getZelleRecipient() { return zelleRecipient; }
+    public void setZelleRecipient(String zelleRecipient) { this.zelleRecipient = zelleRecipient; }
     public String getLogoUrl() { return logoUrl; }
     public void setLogoUrl(String value) { this.logoUrl = value; }
 

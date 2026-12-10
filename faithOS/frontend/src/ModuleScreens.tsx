@@ -1,3 +1,5 @@
+import { currentLocale, confirmText, alertText } from "./i18n";
+import { formatMoney } from "./money";
 import { useEffect, useState } from "react";
 import {
   Bell,
@@ -210,7 +212,7 @@ export function MinistriesScreen({
     }
   }
   async function remove(id: number) {
-    if (!window.confirm("Delete this ministry? This action cannot be undone."))
+    if (!confirmText("Delete this ministry? This action cannot be undone."))
       return;
     try {
       await api.deleteMinistry(id);
@@ -528,7 +530,7 @@ export function MinistriesScreen({
                   >
                     <div>
                       <b>{value.senderName}</b>
-                      <time>{new Date(value.createdAt).toLocaleString()}</time>
+                      <time>{new Date(value.createdAt).toLocaleString(currentLocale())}</time>
                     </div>
                     {value.message && <p>{value.message}</p>}
                     {value.attachmentName && (
@@ -665,7 +667,7 @@ export function CalendarScreen({ role }: { role: string }) {
     }
   }
   async function remove(id: number) {
-    if (!window.confirm("Delete this event? This action cannot be undone."))
+    if (!confirmText("Delete this event? This action cannot be undone."))
       return;
     try {
       await api.deleteEvent(id);
@@ -699,7 +701,7 @@ export function CalendarScreen({ role }: { role: string }) {
                   <b>{date.getDate()}</b>
                   <span>
                     {date
-                      .toLocaleString(undefined, { month: "short" })
+                      .toLocaleString(currentLocale(), { month: "short" })
                       .toUpperCase()}
                   </span>
                 </div>
@@ -707,7 +709,7 @@ export function CalendarScreen({ role }: { role: string }) {
                   <span className="eyebrow">{item.category || "Event"}</span>
                   <h3>{item.title}</h3>
                   <p>
-                    {date.toLocaleString(undefined, {
+                    {date.toLocaleString(currentLocale(), {
                       weekday: "long",
                       hour: "2-digit",
                       minute: "2-digit",
@@ -954,7 +956,7 @@ export function CareScreen({ role, userId }: { role: string; userId: number }) {
                 <article className="chat-message" key={a.id}>
                   <b>
                     {staff && `${a.memberName} · `}
-                    {new Date(`${a.absenceDate}T12:00:00`).toLocaleDateString()}
+                    {new Date(`${a.absenceDate}T12:00:00`).toLocaleDateString(currentLocale())}
                   </b>
                   <p>{a.reason}</p>
                   <small>{a.status}</small>
@@ -1154,7 +1156,7 @@ export function AttendanceScreen({ role }: { role: string }) {
   }
   async function remove(id: number) {
     if (
-      !window.confirm(
+      !confirmText(
         "Delete this attendance record? This action cannot be undone."
       )
     )
@@ -1171,7 +1173,7 @@ export function AttendanceScreen({ role }: { role: string }) {
     setError("");
     try {
       const result = await api.attendanceCheckIn();
-      alert(
+      alertText(
         `Check-in recorded: ${result.status === "ON_TIME" ? "On time" : "Late"}`
       );
       await load();
@@ -1259,7 +1261,7 @@ export function AttendanceScreen({ role }: { role: string }) {
                 <b>{new Date(`${item.sessionDate}T12:00:00`).getDate()}</b>
                 <span>
                   {new Date(`${item.sessionDate}T12:00:00`)
-                    .toLocaleString(undefined, { month: "short" })
+                    .toLocaleString(currentLocale(), { month: "short" })
                     .toUpperCase()}
                 </span>
               </div>
@@ -1499,7 +1501,7 @@ export function NotificationsScreen({ role }: { role: string }) {
   }
   async function remove(id: number) {
     if (
-      !window.confirm("Delete this notification? This action cannot be undone.")
+      !confirmText("Delete this notification? This action cannot be undone.")
     )
       return;
     try {
@@ -1546,7 +1548,7 @@ export function NotificationsScreen({ role }: { role: string }) {
                   <span className="eyebrow">
                     {item.type.replaceAll("_", " ")}
                   </span>
-                  <time>{new Date(item.createdAt).toLocaleString()}</time>
+                  <time>{new Date(item.createdAt).toLocaleString(currentLocale())}</time>
                 </div>
                 <h3>{item.title}</h3>
                 <p>{item.message}</p>
@@ -1692,7 +1694,7 @@ export function FilesScreen({ role }: { role: string }) {
     }
   }
   async function remove(id: number) {
-    if (!window.confirm("Delete this file? This action cannot be undone."))
+    if (!confirmText("Delete this file? This action cannot be undone."))
       return;
     try {
       await api.deleteFile(id);
@@ -1743,7 +1745,7 @@ export function FilesScreen({ role }: { role: string }) {
                 <h3>{item.name}</h3>
                 <span>
                   {size(item.size)} ·{" "}
-                  {new Date(item.createdAt).toLocaleString()}
+                  {new Date(item.createdAt).toLocaleString(currentLocale())}
                 </span>
                 <small>
                   {item.uploadedBy
@@ -1824,10 +1826,7 @@ export function ReportsScreen() {
     void load();
   }, [from, to]);
   const money = (value: number) =>
-    Number(value).toLocaleString("pt-BR", {
-      style: "currency",
-      currency: "BRL",
-    });
+    formatMoney(value);
   const categories = finance ? Object.entries(finance.expensesByCategory) : [];
   const maxCategory = Math.max(
     1,
@@ -2136,7 +2135,7 @@ export function GivingScreen() {
   }
   async function remove(id: number) {
     if (
-      !window.confirm("Delete this contribution? This action cannot be undone.")
+      !confirmText("Delete this contribution? This action cannot be undone.")
     )
       return;
     try {
@@ -2149,7 +2148,7 @@ export function GivingScreen() {
     }
   }
   async function removeExpense(id: number) {
-    if (!window.confirm("Delete this expense? This action cannot be undone."))
+    if (!confirmText("Delete this expense? This action cannot be undone."))
       return;
     try {
       await api.deleteExpense(id);
@@ -2159,10 +2158,7 @@ export function GivingScreen() {
     }
   }
   const money = (value: number) =>
-    Number(value).toLocaleString("pt-BR", {
-      style: "currency",
-      currency: "BRL",
-    });
+    formatMoney(value);
   return (
     <>
       <header className="page-heading">
@@ -2247,10 +2243,10 @@ export function GivingScreen() {
               <span>
                 {new Date(
                   `${item.contributionDate}T12:00:00`
-                ).toLocaleDateString()}
+                ).toLocaleDateString(currentLocale())}
               </span>
               <span>{item.type}</span>
-              <span>{item.method || "—"}</span>
+              <span>{item.method === "ZELLE" ? "Zelle" : item.method || "—"}</span>
               <strong>{money(item.amount)}</strong>
               <div className="timeline-actions">
                 <button
@@ -2294,7 +2290,7 @@ export function GivingScreen() {
             <div className="contribution-row" key={item.id}>
               <b>{item.description}</b>
               <span>
-                {new Date(`${item.expenseDate}T12:00:00`).toLocaleDateString()}
+                {new Date(`${item.expenseDate}T12:00:00`).toLocaleDateString(currentLocale())}
               </span>
               <span>{item.category}</span>
               <span>{item.payee || "—"}</span>
@@ -2397,6 +2393,7 @@ export function GivingScreen() {
                   onChange={(e) => setForm({ ...form, method: e.target.value })}
                 >
                   <option>PIX</option>
+                  <option value="ZELLE">Zelle</option>
                   <option>Cash</option>
                   <option>Card</option>
                   <option>Transfer</option>

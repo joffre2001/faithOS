@@ -226,10 +226,14 @@ export type Church = {
   pixKey?: string;
   pixRecipient?: string;
   pixCity?: string;
+  currency?: string;
+  zelleContact?: string;
+  zelleRecipient?: string;
   logoUrl?: string;
 };
 export type ChurchPayload = Omit<Church, "id" | "logoUrl">;
 export type PixConfiguration = { key: string; recipient: string; city: string };
+export type ZelleConfiguration = { contact: string; recipient: string };
 export type SuperAdminOverview = {
   totalChurches: number;
   activeChurches: number;
@@ -313,8 +317,13 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
       window.dispatchEvent(new Event("faithos:session-expired"));
     }
     const error = await response.json().catch(() => null);
+    // Show the first field's own message (e.g. "Email is required") rather
+    // than the generic "Validation failed.", so it can also be translated.
+    const fieldMessage = error?.validationErrors
+      ? Object.values(error.validationErrors as Record<string, string>)[0]
+      : undefined;
     throw new Error(
-      error?.message ?? "Something went wrong. Please try again."
+      fieldMessage ?? error?.message ?? "Something went wrong. Please try again."
     );
   }
   if (response.status === 204) return undefined as T;
@@ -504,6 +513,12 @@ export const api = {
       body: JSON.stringify(value),
     }),
   pixConfiguration: () => request<PixConfiguration>("/donations/pix"),
+  zelleConfiguration: () => request<ZelleConfiguration>("/donations/zelle"),
+  recordZelleDonation: (amount: number, notes: string) =>
+    request<Contribution>("/donations/zelle", {
+      method: "POST",
+      body: JSON.stringify({ amount, notes }),
+    }),
   recordPixDonation: (amount: number, notes: string) =>
     request<Contribution>("/donations/pix", {
       method: "POST",
