@@ -902,3 +902,10 @@
   .composer-hint{display:none}
 }
 @media(prefers-reduced-motion:reduce){.care-conversation .chat-message,.chat-jump,.chat-loading span{animation:none!important}}
+.care-contact .unread-badge{margin-left:auto}
+.care-contact.unread b{color:#1d3d33;font-weight:800}
+.care-contact.unread small{color:#5d6f68}
+.unread-badge{flex:0 0 auto;min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:#c8892a;color:#fff;font-size:11px;font-weight:800;line-height:20px;text-align:center;font-variant-numeric:tabular-nums;animation:chat-in .2s ease-out}
+.conversation-back{position:relative}
+.conversation-back .unread-badge{position:absolute;top:-6px;right:-8px;min-width:18px;height:18px;line-height:18px;font-size:10px;padding:0 5px;box-shadow:0 0 0 2px #fffdf9}
+.care-contact>span:nth-child(2){min-width:0;flex:1}

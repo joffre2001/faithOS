@@ -140,6 +140,7 @@ export type MessageContact = {
   name: string;
   email: string;
   role: string;
+  unreadCount?: number;
 };
 export type MemberMessage = {
   id: number;
