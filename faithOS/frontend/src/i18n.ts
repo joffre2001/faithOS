@@ -494,6 +494,8 @@ const screenRows:string[][]=[
 ['Yesterday','Hier','Ontem','Yè'],
 ['Not sent','Non envoyé','Não enviada','Pa voye'],
 ['Retry','Réessayer','Tentar de novo','Eseye ankò'],
+['1 unread message','1 message non lu','1 mensagem não lida','1 mesaj ou poko li'],
+['{0} unread messages','{0} messages non lus','{0} mensagens não lidas','{0} mesaj ou poko li'],
 ['1 new message','1 nouveau message','1 nova mensagem','1 nouvo mesaj'],
 ['{0} new messages','{0} nouveaux messages','{0} novas mensagens','{0} nouvo mesaj'],
 ['Back to contacts','Retour aux contacts','Voltar aos contatos','Retounen nan kontak yo'],

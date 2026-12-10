@@ -23,6 +23,17 @@ public interface MemberMessageRepository extends JpaRepository<MemberMessage, Lo
             @Param("firstUserId") Long firstUserId,
             @Param("secondUserId") Long secondUserId);
 
+    @Query("""
+            select message.sender.id, count(message) from MemberMessage message
+            where message.church.id = :churchId
+              and message.recipient.id = :recipientId
+              and message.readAt is null
+            group by message.sender.id
+            """)
+    List<Object[]> unreadCountsBySender(
+            @Param("churchId") Long churchId,
+            @Param("recipientId") Long recipientId);
+
     Optional<MemberMessage> findByIdAndChurchId(Long id, Long churchId);
     long deleteByExpiresAtBefore(java.time.LocalDateTime cutoff);
 }

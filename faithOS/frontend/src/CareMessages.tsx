@@ -4,6 +4,7 @@ import { api, type MemberMessage, type MessageContact } from "./api";
 import { currentLocale } from "./i18n";
 
 const POLL_MS = 4000;
+const CONTACTS_POLL_MS = 10000;
 const GROUP_GAP_MS = 5 * 60 * 1000;
 const NEAR_BOTTOM_PX = 120;
 
@@ -33,6 +34,7 @@ export function CareMessages({ contacts, userId, roleLabel, onError }: {
   onError: (message: string) => void;
 }) {
   const [contact, setContact] = useState<MessageContact | null>(null);
+  const [contactList, setContactList] = useState<MessageContact[]>(contacts);
   const [messages, setMessages] = useState<MemberMessage[]>([]);
   const [outgoing, setOutgoing] = useState<Outgoing[]>([]);
   const [loading, setLoading] = useState(false);
@@ -72,6 +74,8 @@ export function CareMessages({ contacts, userId, roleLabel, onError }: {
   async function choose(value: MessageContact) {
     if (activeId.current === value.id) return;
     activeId.current = value.id;
+    // Opening the conversation marks its messages as read on the server.
+    setContactList((previous) => previous.map((item) => item.id === value.id ? { ...item, unreadCount: 0 } : item));
     knownIds.current = new Set();
     jumpInstantly.current = true;
     stickToBottom.current = true;
@@ -98,6 +102,19 @@ export function CareMessages({ contacts, userId, roleLabel, onError }: {
     activeId.current = null;
     setContact(null);
   }
+
+  useEffect(() => setContactList(contacts), [contacts]);
+
+  // Unread counts stay current while the page is open and the tab is visible.
+  useEffect(() => {
+    const tick = () => {
+      if (document.visibilityState !== "visible") return;
+      api.messageContacts().then(setContactList).catch(() => undefined);
+    };
+    const timer = window.setInterval(tick, CONTACTS_POLL_MS);
+    document.addEventListener("visibilitychange", tick);
+    return () => { window.clearInterval(timer); document.removeEventListener("visibilitychange", tick); };
+  }, []);
 
   // New messages arrive on their own while the conversation is open and the tab is visible.
   useEffect(() => {
@@ -187,20 +204,27 @@ export function CareMessages({ contacts, userId, roleLabel, onError }: {
     }
   });
 
+  // The open conversation is being read right now, so it never counts as unread.
+  const unreadFor = (item: MessageContact) => (item.id === contact?.id ? 0 : item.unreadCount ?? 0);
+  const otherUnread = contactList.reduce((total, item) => total + unreadFor(item), 0);
   const initials = (name: string) => name.split(" ").slice(0, 2).map((part) => part[0]).join("").toUpperCase();
 
   return (
     <div className={`care-messaging ${contact ? "has-conversation" : ""}`}>
       <aside className="care-contacts">
         <h3>Church contacts</h3>
-        {contacts.length === 0
+        {contactList.length === 0
           ? <div className="care-empty"><span>No contacts available</span></div>
-          : contacts.map((item) => (
-            <button className={`care-contact ${contact?.id === item.id ? "active" : ""}`} key={item.id} onClick={() => void choose(item)}>
-              <span className="contact-avatar" translate="no">{initials(item.name)}</span>
-              <span><b translate="no">{item.name}</b><small>{roleLabel[item.role] || item.role}</small></span>
-            </button>
-          ))}
+          : contactList.map((item) => {
+            const count = unreadFor(item);
+            return (
+              <button className={`care-contact ${contact?.id === item.id ? "active" : ""} ${count ? "unread" : ""}`} key={item.id} onClick={() => void choose(item)}>
+                <span className="contact-avatar" translate="no">{initials(item.name)}</span>
+                <span><b translate="no">{item.name}</b><small>{roleLabel[item.role] || item.role}</small></span>
+                {count > 0 && <span className="unread-badge" aria-label={count === 1 ? "1 unread message" : `${count} unread messages`}>{count > 99 ? "99+" : count}</span>}
+              </button>
+            );
+          })}
       </aside>
       <section className="care-conversation">
         {!contact ? (
@@ -208,7 +232,7 @@ export function CareMessages({ contacts, userId, roleLabel, onError }: {
         ) : (
           <>
             <header className="conversation-header">
-              <button type="button" className="conversation-back" onClick={close} aria-label="Back to contacts"><ArrowLeft size={18} /></button>
+              <button type="button" className="conversation-back" onClick={close} aria-label="Back to contacts"><ArrowLeft size={18} />{otherUnread > 0 && <span className="unread-badge">{otherUnread > 99 ? "99+" : otherUnread}</span>}</button>
               <span className="contact-avatar" translate="no">{initials(contact.name)}</span>
               <div><h3 translate="no">{contact.name}</h3><small>{roleLabel[contact.role] || contact.role}</small></div>
             </header>
